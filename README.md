@@ -1,7 +1,4 @@
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://signal-intelligence-engine.vercel.app/)
-
-[SIGNAL.md](https://github.com/user-attachments/files/31554540/SIGNAL.md)
-# SIGNAL
+# SIGNAL 2.0
 
 ### Strategic Intelligence & Geopolitical Risk Analysis Engine
 
@@ -9,15 +6,15 @@
 
 ## Run the live dashboard
 
-With Docker installed, run `docker compose up --build` and open http://localhost:3000.
-The API documentation is at http://localhost:8000/docs. SQLite data persists in the Compose volume.
+With Docker installed, run `docker compose up --build` and open http://localhost:13000.
+The API documentation is at http://localhost:18000/docs. SQLite data persists in the Compose volume.
 
 For development, use Python 3.11 or later and Node.js 20.9 or later. Run these commands from the repository root:
 
 ```bash
 python -m venv .venv
 .venv/bin/pip install -r backend/requirements.txt
-.venv/bin/python -m backend.main
+.venv/bin/python -m uvicorn backend.main:app --port 18000
 ```
 
 In another terminal:
@@ -27,12 +24,10 @@ npm ci --prefix frontend
 npm run dev:frontend
 ```
 
-In a hosted browser, the frontend uses the [SIGNAL Render API](https://signal-intelligence-engine.onrender.com)
-by default. Set `NEXT_PUBLIC_API_URL` to a different backend origin before building to override it.
-The local development server proxies requests to `http://127.0.0.1:8000` by default.
-Set `SIGNAL_BACKEND_URL` to choose a proxy target before starting the dev server or building
-for local production use. The backend defaults to
-`signal.sqlite3`. Set `DATABASE_URL=sqlite:///./signal.db` explicitly to open the legacy local database.
+The frontend proxies API calls to `http://127.0.0.1:18000` locally. On Vercel, set
+`SIGNAL_BACKEND_URL` to this project's independent Render API origin at build time.
+The backend defaults to a fresh local `signal.sqlite3`. Hosted deployments require
+a dedicated PostgreSQL database named `signal_v2`.
 Set `SIGNAL_SEED_DEMO=1` before starting the backend to enable the AuraTech example.
 
 ### Geopolitical workstation

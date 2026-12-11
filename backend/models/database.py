@@ -1,4 +1,5 @@
 from sqlalchemy import create_engine, Column, String, Integer, Float, Text, ForeignKey, DateTime
+from sqlalchemy.engine import make_url
 from sqlalchemy.orm import declarative_base, sessionmaker, relationship
 import datetime
 import os
@@ -11,9 +12,15 @@ DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./signal.sqlite3")
 if DATABASE_URL.startswith(("postgresql://", "postgres://")):
     DATABASE_URL = "postgresql+psycopg://" + DATABASE_URL.split("://", 1)[1]
 
+database_url = make_url(DATABASE_URL)
+dialect = database_url.get_backend_name()
+hosted = os.getenv("SIGNAL_ENV") == "production" or os.getenv("RENDER") == "true"
+if (hosted or dialect == "postgresql") and (dialect != "postgresql" or database_url.database != "signal_v2"):
+    raise RuntimeError("SIGNAL 2.0 requires a dedicated PostgreSQL database named signal_v2.")
+
 engine = create_engine(
     DATABASE_URL, 
-    connect_args={"check_same_thread": False} if "sqlite" in DATABASE_URL else {"connect_timeout": 5, "prepare_threshold": None, "options": "-csearch_path=public,extensions"},
+    connect_args={"check_same_thread": False} if dialect == "sqlite" else {"connect_timeout": 5, "prepare_threshold": None, "options": "-csearch_path=public,extensions"},
     pool_pre_ping=True,
 )
 

@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev:backend": "python -m backend.main",
+    "dev:backend": "python -m uvicorn backend.main:app --port 18000 --reload",
     "dev:frontend": "cd frontend && npm run dev",
     "build:frontend": "cd frontend && npm run build",
     "test:backend": "python -m pytest tests/"

@@ -2,21 +2,20 @@
 
 ## Frontend
 
-Keep the existing Vercel project rooted at `frontend/`. Set `NEXT_PUBLIC_API_URL` to
-`https://signal-intelligence-engine.onrender.com` for Production and Preview as appropriate.
-The hosted fallback is the same public API origin. For an isolated preview, aim this variable
-at a separate Render staging backend running the same revision and redeploy the preview.
-The production frontend never needs an AI key or database credentials.
+Create a new Vercel project rooted at `frontend/` and connect only the V2 repository.
+Set `SIGNAL_BACKEND_URL` in Production and enabled Preview environments to the HTTPS
+origin of the independent V2 Render API. Rewrites keep browser API requests same-origin.
+Leave previews disabled until they have a V2 backend. Keep database and AI keys on Render.
 
 ## Render API
 
-Keep the existing Docker Web Service. The build context is the repository root and the Dockerfile
+Create a new Docker Web Service connected only to the V2 repository. The build context is the repository root and the Dockerfile
 is `backend/Dockerfile`. The container listens on Render's `PORT`, or 8000 for local Docker.
 The public health path is `/`. Start with the values in `.env.example`.
 
 | Render setting | Purpose |
 | --- | --- |
-| `DATABASE_URL` | Hosted PostgreSQL connection with TLS. Required for AI generation and durable storage. |
+| `DATABASE_URL` | Dedicated PostgreSQL database named `signal_v2`, with TLS and independent credentials. Required for AI generation and durable storage. |
 | `SIGNAL_ENV=production` | Explicit production mode. Render is also detected automatically. |
 | `SIGNAL_RUN_MIGRATIONS=1` | Bootstrap additive tables and vector extension on startup. The database role must have the required privileges. Remove after the first successful migration if migrating separately. |
 | `SIGNAL_ADMIN_TOKEN` | Optional strong random administrator credential for ingestion, manual/external IntelMap inputs, evidence management, resolutions and infrastructure diagnostics. |
@@ -27,18 +26,16 @@ The public health path is `/`. Start with the values in `.env.example`.
 | `GEMINI_DAILY_TOKEN_BUDGET`, `SIGNAL_ASSISTANT_PER_HOUR`, `SIGNAL_FORECAST_PER_HOUR`, `SIGNAL_BRIEFING_PER_HOUR`, `SIGNAL_AI_PER_CLIENT_HOUR` | Optional rate and budget controls. |
 
 Start the backend before rolling out the new frontend, then test Overview and OSINT from Vercel.
-If the service currently has no cloud database, public legacy reads and writes can still use
-their existing SQLite configuration. AI operations return an explicit configuration
-error until PostgreSQL is available. Do not depend on Render's ephemeral SQLite disk for
-production records. Export or migrate any existing SQLite data before replacing its connection.
 
 ## Database and scheduler
 
-1. Reuse a hosted PostgreSQL database if it is available. Otherwise provision Supabase or Neon
-   with the vector extension and a TLS connection. A Supabase session pooler is suitable when
-   the runner cannot use IPv6. Use a dedicated backend role that owns the SIGNAL tables.
+1. Provision PostgreSQL in a separate Neon project with a database named `signal_v2`
+   and a dedicated role that owns the schema. Start with an empty database and verify
+   the project, hostname, database name and credentials before enabling migrations.
+   The existing migrations require the vector extension. If sourcing records later,
+   use an approved sanitized export.
 2. For the first deploy use the Render migration option above, or run
-   `python -m backend.intelmap.migrate` from a trusted CI runner against the direct/session URL.
+   `SIGNAL_ENV=production python -m backend.intelmap.migrate` from a trusted CI runner against the direct/session URL.
    This adds tables, PostgreSQL history guards and row-level security. Verify the actual deployment
    before enabling traffic. No migration removes enterprise records.
 3. Enable Supabase Cron and pg_net. In Supabase Vault, create `signal_backend_url` and
@@ -60,8 +57,7 @@ terms in the service dashboard. [Render free-instance limits](https://render.com
 ## Security and verification
 
 Provider keys and the scheduler secret stay on Render or in the scheduler's secret vault.
-Ordinary browsing and AI generation have no analyst token requirement. The old shared
-credential can be deleted from Render. Conversation history is indexed in the visitor's
+Ordinary browsing and AI generation have no analyst token requirement. Conversation history is indexed in the visitor's
 browser with random conversation IDs. Treat a conversation ID as private. Former shared
 conversations do not appear in the public API.
 
@@ -103,9 +99,10 @@ The existing authenticated scheduler remains useful for waking a sleeping free i
 and refreshing feeds without an open browser. The database advisory lock coordinates
 the hosted worker and optional scheduler.
 
-Keep the working PostgreSQL connection, Gemini credentials, provider and quota settings
-on Render. Existing database tables support this release without a schema migration.
-After Render is live, deploy Vercel using the same existing API origin. Verify a CORS
+Use V2 PostgreSQL and provider settings on the new service. The existing database-backed
+token accounting writes to V2's database, which gives it independent application counters.
+If credential reuse is authorized, provider-side quotas can still be shared.
+After the V2 API is live, deploy the V2 frontend with the V2 API origin. Verify a CORS
 preflight, upload an expendable document, submit an IntelMap, and follow its job through
 completion. Research requests reuse the database-backed limits. `SIGNAL_RESEARCH_PER_HOUR`
 overrides the global research ingestion rate, and the existing per-client override applies.

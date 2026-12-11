@@ -7,3 +7,5 @@ frontend/.next/
 frontend/tsconfig.tsbuildinfo
 *.sqlite3
 .env
+
+/signal.db
