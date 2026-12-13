@@ -1,9 +1,10 @@
 import React from "react";
 import "./globals.css";
 import Navigation from "@/components/Navigation";
+import SignalStartup from "@/components/SignalStartup";
 
 export const metadata = {
-  title: "SIGNAL — Strategic Geopolitical Intelligence Engine",
+  title: "SIGNAL 2.0 — Strategic Geopolitical Intelligence Engine",
   description: "Command-center briefing platform mapping external OSINT events to business dependencies, transparent risk scoring, evidence traceability, and AI transformation priorities.",
 };
 
@@ -20,6 +21,7 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
       </head>
       <body className="bg-ink text-paper min-h-screen flex flex-col antialiased">
+        <SignalStartup />
         <Navigation />
         <main className="flex-1 max-w-[1320px] w-full mx-auto px-4 sm:px-8 py-7 relative z-10">
           {children}

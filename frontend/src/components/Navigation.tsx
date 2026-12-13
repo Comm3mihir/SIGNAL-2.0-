@@ -26,19 +26,19 @@ export default function Navigation() {
 
   return (
     <>
-      <header className="sticky top-0 z-50 border-b border-line bg-[#0A0C10]/90 backdrop-blur-md">
+      <header className="sticky top-0 z-50 border-b border-line bg-[#0A0C10]/75 backdrop-blur-xl">
         <div className="max-w-[1320px] mx-auto px-4 sm:px-8 min-h-16 flex flex-wrap items-center justify-between gap-y-2 py-2">
           {/* Brand */}
           <Link href="/" className="flex items-center gap-3">
-            <div className="w-[34px] h-[34px] border border-signal-dim flex items-center justify-center relative flex-shrink-0">
-              <span className="w-1.5 h-1.5 rounded-full bg-signal shadow-[0_0_8px_1px_#FF6A2E] animate-blip" />
+            <div className="w-[34px] h-[34px] !rounded-xl border border-signal-dim flex items-center justify-center relative flex-shrink-0">
+              <span className="w-1.5 h-1.5 !rounded-full bg-signal shadow-[0_0_8px_1px_#FF6A2E] animate-blip" />
             </div>
             <div className="flex flex-col leading-none">
               <span className="font-display font-bold text-[16px] tracking-[0.12em] text-paper">SIGNAL</span>
               <span className="font-mono text-[9.5px] text-paper-faint tracking-[0.06em] mt-1">STRATEGIC GEOPOLITICAL INTELLIGENCE</span>
             </div>
-            <span className="font-mono text-[9.5px] text-signal border border-signal-dim px-1.5 py-0.5 ml-2 tracking-[0.04em]">
-              ENGINE V1.0
+            <span className="font-mono text-[9.5px] text-signal !rounded-full border border-signal-dim bg-signal/10 px-2 py-0.5 ml-2 tracking-[0.04em]">
+              2.0
             </span>
           </Link>
 
