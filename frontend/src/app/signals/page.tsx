@@ -40,7 +40,7 @@ export default function SignalsPage() {
         setSignalType(article.topics[0] || "News report");
         setSourceName(article.publisher);
         setSourceUrl(article.url);
-        setPublicationDate(article.published_at.slice(0, 10));
+        setPublicationDate(article.date_is_retrieval_time ? "" : article.published_at.slice(0, 10));
         setContent(article.excerpt || article.title);
       } catch {
         if (!controller.signal.aborted) setErrorMsg("Could not load the selected article. You can enter it manually.");

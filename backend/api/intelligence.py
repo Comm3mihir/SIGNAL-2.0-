@@ -16,7 +16,7 @@ from backend.intelmap.models import Article, Job
 from backend.models.database import IntelligenceRecord, get_db
 from backend.research.countries import COUNTRIES, country_articles, country_for
 from backend.research.market_ticker import INDICES, ticker_view
-from backend.research.world_intelligence import FEEDS, list_forecasts, read_record, refresh
+from backend.research.world_intelligence import FEEDS, GDELT_SOURCE, list_forecasts, read_record, refresh
 
 
 router = APIRouter(prefix="/api/intelligence", tags=["World Intelligence"])
@@ -45,7 +45,7 @@ def get_intelligence(db: Session = Depends(get_db)):
         **snapshot,
         "market_ticker": ticker_view(snapshot),
         "sources": [
-            {"name": name, "kind": "news" if name in FEEDS else "market",
+            {"name": name, "kind": "news" if name in FEEDS or name == GDELT_SOURCE else "market",
              "status": source["status"], "updated_at": source["updated_at"]}
             for name, source in snapshot["sources"].items() if name not in INDICES
         ],

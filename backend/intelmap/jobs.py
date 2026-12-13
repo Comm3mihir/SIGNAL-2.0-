@@ -26,7 +26,13 @@ def archive_articles(db, snapshot: dict):
         return
     known = {row.id: row for row in db.query(Article).filter(Article.id.in_(articles))}
     for article_id, row in known.items():
-        thumbnail = articles[article_id].get("thumbnail_url")
+        incoming = articles[article_id]
+        if row.data.get("provenance") == "gdelt_doc" and not incoming.get("date_is_retrieval_time"):
+            row.data = incoming
+            row.published_at = article_date(incoming["published_at"])
+            db.flush()
+            queue_matches(db, row)
+        thumbnail = incoming.get("thumbnail_url")
         if thumbnail and not row.data.get("thumbnail_url"):
             row.data = {**row.data, "thumbnail_url": thumbnail}
     for article_id in articles.keys() - known.keys():

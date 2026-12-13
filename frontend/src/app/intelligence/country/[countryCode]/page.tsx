@@ -132,7 +132,7 @@ function CountryDashboard({ code }: { code: string }) {
               <h3 className="font-semibold text-paper">
                 {/^https?:\/\//i.test(article.url) ? <a className="hover:text-signal hover:underline" href={article.url} target="_blank" rel="noreferrer">{article.title} ↗</a> : article.title}
               </h3>
-              <p className="mt-1 font-mono text-xs text-paper-dim">{article.publisher} · <time dateTime={article.published_at}>{article.published_at.slice(0, 16).replace("T", " ")} UTC</time></p>
+              <p className="mt-1 font-mono text-xs text-paper-dim">{article.publisher} · {article.date_is_retrieval_time && "Observed "}<time dateTime={article.published_at}>{article.published_at.slice(0, 16).replace("T", " ")} UTC</time></p>
               {article.excerpt && <p className="mt-1 line-clamp-2 text-sm text-paper-dim">{article.excerpt}</p>}
             </li>)}
           </ul> : <p className="py-3 text-sm text-paper-dim">No recent SIGNAL articles for this category.</p>}

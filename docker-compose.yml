@@ -7,6 +7,7 @@ services:
       dockerfile: backend/Dockerfile
     environment:
       DATABASE_URL: sqlite:////var/lib/signal/signal.sqlite3
+      SIGNAL_GDELT_DOC_ENABLED: ${SIGNAL_GDELT_DOC_ENABLED:-0}
       SIGNAL_SEED_DEMO: ${SIGNAL_SEED_DEMO:-0}
     volumes:
       - signaldata:/var/lib/signal

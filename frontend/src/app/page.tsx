@@ -8,6 +8,7 @@ import ArticleImage from "@/components/ArticleImage";
 import MarketTicker, { type Ticker } from "@/components/MarketTicker";
 
 type Article = {
+  date_is_retrieval_time?: boolean;
   id: string;
   title: string;
   publisher: string;
@@ -179,7 +180,7 @@ export default function Dashboard() {
                             </p>
                             <h3 className="mt-1 font-display text-lg font-semibold leading-tight text-paper group-hover:text-signal">{article.title}</h3>
                             {article.excerpt && <p className="mt-1 line-clamp-2 text-sm text-paper-dim">{article.excerpt}</p>}
-                            <p className="mt-1 text-xs text-paper-dim">{article.publisher} · <time dateTime={article.published_at}>{utc(article.published_at)}</time></p>
+                            <p className="mt-1 text-xs text-paper-dim">{article.publisher} · {article.date_is_retrieval_time && "Observed "}<time dateTime={article.published_at}>{utc(article.published_at)}</time></p>
                           </div>
                           <ArticleImage src={article.thumbnail_url} category={article.topics[0] || "World news"}
                             className="aspect-[4/3] w-full !rounded-xl border border-line" />

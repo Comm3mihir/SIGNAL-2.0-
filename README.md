@@ -45,6 +45,11 @@ PostgreSQL in production.
 
 ### Sources and forecasting
 
+To include public GDELT DOC headlines, set `SIGNAL_GDELT_DOC_ENABLED=1` on the backend.
+The source status appears in Overview after a refresh. GDELT DOC's first-seen time
+is displayed as an observation and cannot establish publication time for forecasts.
+Existing news feeds continue independently if GDELT is unavailable.
+
 - News comes from BBC World, Al Jazeera, France 24, and DW RSS in English. SIGNAL stores headlines,
   excerpts, dates, and publisher links from those public feeds. Full articles remain with publishers.
 - Daily indexes come from FRED (S&P 500, Nasdaq Composite, Nikkei 225). A small watchlist of US-listed

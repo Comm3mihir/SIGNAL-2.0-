@@ -4,6 +4,7 @@ import csv
 import hashlib
 import json
 import math
+import os
 import re
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
@@ -27,6 +28,9 @@ FEEDS = {
     "France 24": "https://www.france24.com/en/rss",
     "DW": "https://rss.dw.com/rdf/rss-en-all",
 }
+GDELT_SOURCE = "GDELT DOC"
+GDELT_ENDPOINT = "https://api.gdeltproject.org/api/v2/doc/doc"
+GDELT_QUERY = '(tariffs OR sanctions OR ceasefire OR semiconductors OR "crude oil") sourcelang:english'
 BENCHMARKS = {"SP500": "S&P 500", "NASDAQCOM": "Nasdaq Composite", "NIKKEI225": "Nikkei 225"}
 STOCKS = {"AAPL": "Apple", "NVDA": "Nvidia", "TSM": "TSMC"}
 REGIONS = {
@@ -133,6 +137,52 @@ def feed_thumbnail(item) -> str | None:
     return None
 
 
+def article_tags(text: str) -> dict:
+    return {
+        "regions": [name for name, pattern in REGIONS.items()
+                    if re.search(rf"\b(?:{pattern})(?!\w)", text, re.I)],
+        "topics": [name for name, pattern in TOPICS.items()
+                   if re.search(rf"\b(?:{pattern})\b", text, re.I)],
+    }
+
+
+def gdelt_articles(now: datetime) -> list[dict]:
+    payload = json.loads(download(GDELT_ENDPOINT, {
+        "query": GDELT_QUERY, "mode": "artlist", "format": "json",
+        "timespan": "24h", "maxrecords": 50, "sort": "datedesc",
+    }))
+    if not isinstance(payload, dict) or not isinstance(payload.get("articles"), list):
+        raise ValueError("GDELT DOC returned an invalid article list")
+
+    articles = {}
+    for item in payload["articles"][:50]:
+        if not isinstance(item, dict):
+            continue
+        if not all(isinstance(item.get(key), str) for key in ("url", "title", "seendate")):
+            continue
+        try:
+            parsed = urlsplit(item["url"].strip())
+            hostname = parsed.hostname
+            seen = datetime.strptime(item["seendate"], "%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc)
+        except ValueError:
+            continue
+        title = " ".join(item["title"].split())[:350]
+        if (parsed.scheme not in {"https", "http"} or not hostname or parsed.username
+                or parsed.password or not title or not now - timedelta(days=7) <= seen <= now + timedelta(minutes=5)):
+            continue
+        url = parsed._replace(fragment="").geturl()
+        articles[url] = {
+            "id": hashlib.sha256(url.encode()).hexdigest()[:24],
+            "title": title, "url": url, "publisher": hostname, "excerpt": "",
+            "published_at": seen.isoformat(), "thumbnail_url": None,
+            "provenance": "gdelt_doc", "date_is_retrieval_time": True,
+            **article_tags(title),
+        }
+    if payload["articles"] and not articles:
+        raise ValueError("GDELT DOC returned no usable article records")
+    return list(articles.values())
+
+
 def parse_feed(xml: str, publisher: str, now: datetime) -> list[dict]:
     root = ElementTree.fromstring(xml)
     articles = {}
@@ -151,13 +201,11 @@ def parse_feed(xml: str, publisher: str, now: datetime) -> list[dict]:
             continue
         url = parsed_url._replace(fragment="").geturl()
         excerpt = " ".join(" ".join(PlainText(item.findtext("{*}description") or "").parts).split())[:650]
-        haystack = f"{title} {excerpt}"
         articles[url] = {
             "id": hashlib.sha256(url.encode()).hexdigest()[:24],
             "title": title, "url": url, "publisher": publisher, "excerpt": excerpt,
             "published_at": published.isoformat(), "thumbnail_url": feed_thumbnail(item),
-            "regions": [name for name, match in REGIONS.items() if re.search(rf"\b(?:{match})(?!\w)", haystack, re.I)],
-            "topics": [name for name, match in TOPICS.items() if re.search(rf"\b(?:{match})\b", haystack, re.I)],
+            **article_tags(f"{title} {excerpt}"),
         }
     if not root.findall(".//{*}item"):
         raise ValueError("Source returned no RSS items")
@@ -240,7 +288,10 @@ def market_context(event: dict, markets: list[dict]) -> list[dict]:
     for region, symbol in (("United States", "SP500"), ("Japan", "NIKKEI225")):
         if region in event["regions"]:
             watch.append(symbol)
-    day = event["articles"][-1]["published_at"][:10]
+    dated_articles = [a for a in event["articles"] if not a.get("date_is_retrieval_time")]
+    if not dated_articles:
+        return []
+    day = dated_articles[-1]["published_at"][:10]
     available = {entry["symbol"]: entry for entry in markets}
     benchmark = {point["date"]: point["close"] for point in available.get("SP500", {}).get("observations", [])}
     moves = []
@@ -294,7 +345,8 @@ def make_forecast(event: dict, now: datetime) -> dict | None:
     if not event["topics"] or not event["regions"]:
         return None
     # Require a recent report before publishing a forward-looking scenario.
-    if now - article_date(event["articles"][0]["published_at"]) > timedelta(days=2):
+    dated_reports = [a for a in event["articles"] if not a.get("date_is_retrieval_time")]
+    if not dated_reports or now - article_date(dated_reports[0]["published_at"]) > timedelta(days=2):
         return None
     topic = event["topics"][0]
     prediction, assumption, indicator = SCENARIOS[topic]
@@ -328,6 +380,10 @@ def refresh(db: Session) -> dict:
         old_sources = previous.get("sources", {})
         jobs = {name: (lambda url=url, name=name: parse_feed(download(url), name, now))
                 for name, url in FEEDS.items()}
+        news_sources = list(FEEDS)
+        if os.getenv("SIGNAL_GDELT_DOC_ENABLED") == "1":
+            jobs[GDELT_SOURCE] = lambda: gdelt_articles(now)
+            news_sources.insert(0, GDELT_SOURCE)  # RSS wins when it has the same URL.
         jobs["FRED"] = lambda: fred_prices(now)
         for symbol in STOCKS:
             jobs[symbol] = lambda symbol=symbol: [stock_prices(symbol, now)]
@@ -339,7 +395,7 @@ def refresh(db: Session) -> dict:
             for name, future in futures.items():
                 try:
                     rows = future.result()
-                    if name in FEEDS:
+                    if name in news_sources:
                         recent = {a["url"]: a for a in old_sources.get(name, {}).get("rows", [])
                                   if now - article_date(a["published_at"]) <= timedelta(days=7)}
                         recent.update({a["url"]: a for a in rows})
@@ -349,7 +405,7 @@ def refresh(db: Session) -> dict:
                     old = old_sources.get(name, {})
                     sources[name] = {"status": "stale" if old.get("rows") else "unavailable",
                                      "updated_at": old.get("updated_at"), "rows": old.get("rows", [])}
-        articles = {a["url"]: a for name in FEEDS for a in sources[name]["rows"]
+        articles = {a["url"]: a for name in news_sources for a in sources[name]["rows"]
                     if now - article_date(a["published_at"]) <= timedelta(days=7)}
         markets = [entry for name in ("FRED", *STOCKS) for entry in sources[name]["rows"]]
         events = build_events(list(articles.values()), markets)

@@ -223,6 +223,8 @@ def similarity(first: set[str], second: set[str]) -> float:
 
 def candidate_forecasts(db, article: Article) -> list[str]:
     data = article.data
+    if data.get("provenance") == "gdelt_doc" and data.get("date_is_retrieval_time"):
+        return []
     tokens = terms(" ".join([data["title"], data["excerpt"], *data["regions"]]))
     if not tokens:
         return []

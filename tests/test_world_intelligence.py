@@ -1,3 +1,4 @@
+import json
 from datetime import datetime, timezone
 
 from sqlalchemy import create_engine
@@ -44,11 +45,23 @@ def test_news_market_and_saved_forecast(monkeypatch):
     monkeypatch.setattr(world, "datetime", FrozenDateTime)
     monkeypatch.setattr(world, "FEEDS", {"Publisher A": "https://example.org/feed"})
     monkeypatch.setattr(world, "STOCKS", {})
-    monkeypatch.setattr(world, "download", lambda *args, **kwargs: feed)
+    monkeypatch.setenv("SIGNAL_GDELT_DOC_ENABLED", "1")
+
+    def download(url, params=None):
+        if url == world.GDELT_ENDPOINT:
+            return json.dumps({"articles": [
+                {"url": first["url"], "title": first["title"], "seendate": "20261126T110000Z"},
+            ]})
+        return feed
+
+    monkeypatch.setattr(world, "download", download)
     monkeypatch.setattr(world, "fred_prices", lambda now: [series])
     monkeypatch.setattr(world, "REFRESH_SECONDS", 0)
     with Session(engine) as db:
-        original = world.refresh(db)["events"][0]["forecast"]
+        snapshot = world.refresh(db)
+        assert snapshot["sources"][world.GDELT_SOURCE]["status"] == "ok"
+        assert snapshot["events"][0]["articles"] == [first]
+        original = snapshot["events"][0]["forecast"]
         assert original is not None
 
     def unavailable(*args, **kwargs):
@@ -58,6 +71,7 @@ def test_news_market_and_saved_forecast(monkeypatch):
     with Session(engine) as db:
         refreshed = world.refresh(db)
         assert refreshed["sources"]["Publisher A"]["status"] == "stale"
+        assert refreshed["sources"][world.GDELT_SOURCE]["status"] == "stale"
         assert refreshed["events"][0]["forecast"] == original
         assert world.list_forecasts(db) == [original]
 
@@ -84,3 +98,24 @@ def test_ticker_uses_previous_exchange_session_and_preserves_unavailable_slots()
     assert ticker["entries"][0]["value"] == 105
     assert ticker["entries"][1]["status"] == "unavailable"
     assert ticker["entries"][1]["value"] is None
+
+def test_gdelt_observation_is_attributed_but_cannot_anchor_forecast(monkeypatch):
+    raw = {"url": "https://example.org/news#section", "title": "Japan announces semiconductor export controls",
+           "seendate": "20261126T110000Z"}
+    records = [raw, {**raw, "url": "https://example.org/news"}, {**raw, "seendate": "invalid"},
+               {**raw, "url": "https://name:password@example.org/private"}]
+
+    def gdelt_response(url, params):
+        assert url == world.GDELT_ENDPOINT
+        assert params["maxrecords"] == 50
+        return json.dumps({"articles": records})
+
+    monkeypatch.setattr(world, "download", gdelt_response)
+    article, = world.gdelt_articles(NOW)
+    assert article["url"] == "https://example.org/news"
+    assert article["publisher"] == "example.org"
+    assert article["published_at"] == "2026-11-26T11:00:00+00:00"
+    assert article["date_is_retrieval_time"] is True
+    assert article["regions"] == ["Japan"]
+    event, = world.build_events([article], [])
+    assert world.make_forecast(event, NOW) is None
