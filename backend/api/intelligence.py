@@ -34,6 +34,8 @@ class Briefing(StrictModel):
 
 @router.get("/")
 def get_intelligence(db: Session = Depends(get_db)):
+    if os.getenv("SIGNAL_COLLECTOR_URL") and not read_record(db, "snapshot", {}):
+        raise HTTPException(503, "Use the normalized workspace archive.")
     scheduled = production() and bool(os.getenv("SIGNAL_SCHEDULER_SECRET"))
     snapshot = read_record(db, "snapshot", {}) if scheduled else {}
     if not snapshot:

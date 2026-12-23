@@ -364,6 +364,9 @@ def tick(request: Request, db: Session = Depends(get_db)):
         raise HTTPException(401, "Scheduler authorization required.")
     if production() and db.get_bind().dialect.name != "postgresql":
         raise HTTPException(503, "Scheduled forecasting requires hosted PostgreSQL.")
+    if os.getenv("SIGNAL_COLLECTOR_URL"):
+        from backend.observatory.service import synchronize
+        return {"observations": synchronize(db), "processed": process_one(db)}
     snapshot = read_record(db, "snapshot", {})
     refreshed = False
     if (not snapshot or aware(datetime.fromisoformat(snapshot["refreshed_at"])) < now() - timedelta(minutes=15)):

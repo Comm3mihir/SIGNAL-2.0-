@@ -24,6 +24,10 @@ PRODUCTION = production()
 
 
 def refresh_sources():
+    if os.getenv("SIGNAL_COLLECTOR_URL"):
+        from backend.observatory.service import synchronize
+        with SessionLocal() as db:
+            return synchronize(db)
     with SessionLocal() as db:
         archive_articles(db, refresh(db))
 
@@ -107,6 +111,8 @@ app.include_router(intelligence.router)
 app.include_router(intelmap.router)
 app.include_router(assistant.router)
 app.include_router(research.router)
+from backend.observatory.service import router as observatory_router
+app.include_router(observatory_router)
 
 @app.get("/")
 def root():
