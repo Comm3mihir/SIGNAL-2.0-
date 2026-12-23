@@ -13,7 +13,7 @@ MAX_TEXT = 32_000
 
 def extract(filename, raw):
     suffix = PurePath(filename).suffix.lower()
-    if suffix == ".txt":
+    if suffix in {".txt", ".csv"}:
         text = raw.decode("utf-8-sig")
     elif suffix == ".pdf":
         if not raw.startswith(b"%PDF-"):
@@ -60,7 +60,7 @@ def extract(filename, raw):
             finally:
                 book.close()
     else:
-        raise ValueError("Use a PDF, DOCX, XLSX or UTF-8 text file.")
+        raise ValueError("Use a PDF, DOCX, CSV, XLSX or UTF-8 text file.")
     if not text.strip():
         raise ValueError("No readable text was found.")
     return text.strip()[:MAX_TEXT]

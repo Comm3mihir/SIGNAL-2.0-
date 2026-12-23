@@ -57,6 +57,9 @@ def save(db, owner, title, content, kind, original, url=""):
     row = Article(id=identifier, data=data, published_at=instant,
                   fingerprint=hashlib.sha256(content.encode()).hexdigest())
     db.add(row)
+    db.flush()
+    from backend.observatory.search import index_article
+    index_article(db, row)
     db.commit()
     return public_source(row)
 
@@ -101,5 +104,15 @@ def remove(source_id: str, request: Request, db: Session = Depends(get_db)):
     row = research_rows(db, session_owner(request, True)).filter(Article.id == source_id).first()
     if not row:
         raise HTTPException(404, "Research source unavailable.")
+    from backend.observatory.search import Chunk
+    db.query(Chunk).filter_by(article=row.id).delete()
     row.data = {**row.data, "removed": True, "content": "", "excerpt": ""}
     db.commit()
+
+
+@router.get("/search")
+def search(request: Request, q: str = Query(min_length=3,max_length=300),
+           entity: str = Query("",max_length=80), db: Session = Depends(get_db)):
+    from backend.observatory.search import retrieve
+    throttle(db, "search", 120, request=request, per_client=30)
+    return retrieve(db, q, session_owner(request), entity=entity)

@@ -138,6 +138,11 @@ def process_one(db):
                                      priority=15, payload={"forecast_id": forecast.id}))
         elif item.kind == "verify":
             verify_article(db, item.payload)
+        elif item.kind == "embed_chunk":
+            from backend.observatory.search import Chunk
+            chunk = db.get(Chunk, item.payload["chunk"])
+            if chunk and not chunk.owner:
+                store_embedding(db, "chunk:" + chunk.id, chunk.content)
         elif item.kind == "embed_article":
             article = db.get(Article, item.payload["article_id"])
             store_embedding(db, f"article:{article.id}", f'{article.data["title"]} {article.data["excerpt"]}')
