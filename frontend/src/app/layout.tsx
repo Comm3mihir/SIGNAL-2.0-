@@ -21,8 +21,8 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
       </head>
       <body className="bg-ink text-paper min-h-screen flex flex-col antialiased">
-        <SignalStartup />
-        <Navigation />
+        {process.env.NEXT_PUBLIC_PILOT !== "1" && <SignalStartup />}
+        {process.env.NEXT_PUBLIC_PILOT !== "1" && <Navigation />}
         <main className="flex-1 max-w-[1320px] w-full mx-auto px-4 sm:px-8 py-7 relative z-10">
           {children}
         </main>

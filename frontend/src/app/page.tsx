@@ -91,7 +91,7 @@ function ForecastDetails({ scenario }: { scenario: Forecast }) {
   );
 }
 
-export default function Dashboard() {
+function Dashboard() {
   const [data, setData] = useState<Intelligence | null>(null);
   const [forecasts, setForecasts] = useState<Forecast[] | null>(null);
   const [loading, setLoading] = useState(true);
@@ -250,3 +250,6 @@ export default function Dashboard() {
     </div>
   );
 }
+
+import Pilot from "@/components/Pilot";
+export default function Home(){return process.env.NEXT_PUBLIC_PILOT==="1"?<Pilot/>:<Dashboard/>}

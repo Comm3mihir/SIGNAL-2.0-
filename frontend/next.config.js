@@ -19,6 +19,10 @@ module.exports = () => {
 
   return {
     reactStrictMode: true,
+    env: { NEXT_PUBLIC_PILOT: backend.origin === "https://signal-2-collector.vercel.app" ? "1" : "0" },
+    async redirects() {
+      return backend.origin === "https://signal-2-collector.vercel.app" ? ["signals","chat","intelmap","risk-matrix","dependency-map","transformation","intelligence"].map(p => ({source: "/" + p + "/:path*", destination:"/", permanent:false})) : [];
+    },
     skipTrailingSlashRedirect: true,
     async rewrites() {
       return [
