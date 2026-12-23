@@ -1,5 +1,7 @@
 # Release gates
 
+Revised seven-stage implementation and acceptance status are tracked in [STAGING.md](docs/STAGING.md). Production remains gated on four scheduled cycles and full integration evidence.
+
 ## Phase 1 in progress
 
 Deployed isolated collector and dashboard. Baseline 19 tests passed, expanded suite 22 passed with 19 warnings. Both Next builds passed. Confirmed mobile width, filtering, pagination, source links in data, schema denial and cursor replay. Remaining gates include four scheduled cycles, full payload replay, disaster recovery, operational failure drills, rights review before expansion and usage review. No Phase 2 release.

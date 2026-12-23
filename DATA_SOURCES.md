@@ -1,5 +1,7 @@
 # Source register
 
+See pilot/sources/registry.py for the machine-readable catalog and [STAGING.md](docs/STAGING.md) for tests. Only GDELT and Board feeds are active. Additional parsers are offline contracts. Verify provider schemas, quotas, rights and authentication before enabling any network adapter.
+
 ## Phase 1 pilot activation
 
 GDELT exports and Federal Reserve RSS only. Each poll fetches one current window with a cap of 40 distinct records per adapter. Select CAMEO roots 04, 06 and 13–19 with locations. Filter order and feed order bias coverage. GDELT labels are derived from codes and actors, not publisher headlines. Source date, index time and receipt are separate, and upstream clocks may differ. Never use this sample for incident rates. No article bodies stored.

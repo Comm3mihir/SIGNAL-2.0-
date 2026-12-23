@@ -1,5 +1,7 @@
 # SIGNAL 2 | Phase 0 audit
 
+Current handoff · Development branch dev/intelligence, based on phase1/foundation. [Validation and outstanding work](docs/STAGING.md) supersede earlier phase numbering. Do not deploy from this branch until all gates pass.
+
 ## Phase 1 handoff · 23 December 2026
 
 The user approved proceeding after creating SIGNAL-2.0- in Ireland. The only permitted production database target is qfuqpusymlgjicpsmjcz. Initial manual collection stored 60 records across 46 documents. Anonymous schema access was denied. Both existing checkpoints returned zero new rows on replay with empty payloads. See docs/PILOT.md for deployment and outstanding gates. Earlier Phase 0 findings below are historical.

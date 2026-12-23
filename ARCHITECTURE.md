@@ -1,5 +1,7 @@
 # Proposed architecture
 
+Staged revision · Independent FastAPI analysis reads the bounded collector snapshot. Private analysis tables, leased jobs, scoped retrieval and explicit features are described in the [staging report](docs/STAGING.md). The pilot below remains deployed.
+
 ## Deployed pilot amendment
 
 Supabase Cron and pg_net pull bounded public samples from Vercel FastAPI into private signal2 tables. Next proxies a bounded public read. The legacy ORM remains unchanged and is never pointed at Supabase. No third party has a database writer secret. The original design below remains a proposal for later stages.

@@ -1,5 +1,7 @@
 # Decisions awaiting review
 
+Staging uses explicit feature flags and service capabilities. Analysis is tested against disposable PostgreSQL. Production stays on the existing project and schedule. [Review deployment gates](docs/STAGING.md).
+
 ## Phase 1 amendment
 
 Use Vercel Hobby for two independent noncommercial pilot projects and the new free Supabase project. GitHub denied Actions secrets access. Automatic review rejected storing an ingestion credential on Vercel. Supabase now schedules pulls, retaining all write access. Vercel holds only the new project's publishable read key. Render is unchanged. Vercel usage shares Hobby team quotas. Do not enable paid upgrades.

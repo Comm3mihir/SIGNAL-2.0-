@@ -1,5 +1,7 @@
 # SIGNAL 2.0
 
+Development now lives on dev/intelligence. Read the [staging report](docs/STAGING.md) before configuring any service. The deployed site remains the pilot.
+
 [Open the Phase 1 pilot](https://signal-2-observatory.vercel.app) · [Collector health](https://signal-2-collector.vercel.app/) · [Operations](docs/PILOT.md)
 
 The deployed overview uses independent samples. Setup below applies to the inherited full application only.

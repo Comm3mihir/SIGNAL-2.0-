@@ -1,5 +1,7 @@
 # IntelMap specification
 
+Development update · [Staging report](STAGING.md). A scoped extract job reuses the lease queue. Collector candidates enter evidence matching. Hosted generation remains disabled until provider and outcome checks pass.
+
 ## Phase 1 compatibility
 
 The overview reuses country-map projections, without invoking IntelMap inference. Legacy workflows stay available in full-stack mode. Pilot mode redirects unfinished routes. See PILOT.md for configuration and verification.
