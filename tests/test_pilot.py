@@ -44,4 +44,8 @@ def test_reject_corrupt_input_and_retry(monkeypatch):
     monkeypatch.setattr(pilot.time, 'sleep', lambda seconds: None)
     with pytest.raises(pilot.requests.Timeout):
         pilot.download(pilot.FED)
-    assert len(calls) == 2
+    assert len(calls) == 3
+
+
+def test_tracking_parameters_do_not_split_documents():
+    assert pilot.link("https://EXAMPLE.org/a?id=5&utm_source=wire#section") == "https://example.org/a?id=5"

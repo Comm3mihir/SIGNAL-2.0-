@@ -15,79 +15,14 @@ from defusedxml import ElementTree
 from fastapi import FastAPI, HTTPException, Response
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
-BASE = "https://data.gdeltproject.org/gdeltv2/"
-FED = "https://www.federalreserve.gov/feeds/press_all.xml"
-RPC = "https://qfuqpusymlgjicpsmjcz.supabase.co/rest/v1/rpc/s2_overview"
-CODES = {"04": "Consultation", "06": "Cooperation", "13": "Threat",
-         "14": "Protest", "15": "Force posture", "16": "Relations",
-         "17": "Coercion", "18": "Assault", "19": "Fighting"}
-
-
-def digest(*parts):
-    return hashlib.sha256(repr(parts).encode()).hexdigest()
-
-
-def download(url):
-    for attempt in range(2):
-        try:
-            with requests.get(url, timeout=(3, 6), stream=True, allow_redirects=False) as r:
-                r.raise_for_status()
-                if r.status_code != 200:
-                    raise ValueError("Unexpected redirect")
-                buf = bytearray()
-                for chunk in r.iter_content(65536):
-                    buf.extend(chunk)
-                    if len(buf) > 4_000_000:
-                        raise ValueError("Source exceeds size limit")
-                return bytes(buf)
-        except (requests.Timeout, requests.ConnectionError):
-            if attempt:
-                raise
-            time.sleep(1)
-
-
-def link(url):
-    u = urlsplit(url.strip())
-    if u.scheme not in ('http', 'https') or not u.hostname or u.username or u.password:
-        return None
-    return urlunsplit((u.scheme, u.netloc.lower(), u.path, u.query, ''))
-
-
-def fed(data):
-    for item in ElementTree.fromstring(data).findall('./channel/item'):
-        url = link(item.findtext('link', ''))
-        title = item.findtext('title', '').strip()
-        if not url or urlsplit(url).hostname != 'www.federalreserve.gov' or not title:
-            continue
-        date = item.findtext('pubDate')
-        yield dict(id=digest(url, title), doc=digest('fed', url), url=url,
-                   headline=title, category="Economy", location="United States",
-                   published=parsedate_to_datetime(date).isoformat() if date else None,
-                   actors=["Federal Reserve"])
-
-
-def gdelt(data, stamp):
-    with zipfile.ZipFile(io.BytesIO(data)) as z:
-        if z.namelist() != [stamp + '.export.CSV'] or z.infolist()[0].file_size > 24000000:
-            raise ValueError("Invalid archive")
-        lines = z.read(z.namelist()[0]).decode().splitlines()
-    for r in csv.reader(lines, delimiter='\t', quoting=csv.QUOTE_NONE):
-        if len(r) != 61:
-            raise ValueError("GDELT schema changed")
-        category = CODES.get(r[28])
-        url = link(r[60])
-        if not category or not url or not r[52]:
-            continue
-        actors = [v for v in (r[6], r[16]) if v]
-        title = category + " · " + r[52]
-        if actors:
-            title += " — " + " / ".join(actors)
-        yield dict(doc=digest('gdelt', url), id=digest(url, r[1], r[26], r[52], actors),
-                   headline=title, category=category, actors=actors, url=url, location=r[52],
-                   lat=r[56] or None, lon=r[57] or None, code=r[26],
-                   date=datetime.strptime(r[1], '%Y%m%d').date().isoformat(),
-                   indexed=datetime.strptime(r[59], '%Y%m%d%H%M%S').replace(tzinfo=timezone.utc).isoformat())
-
+if __package__ == 'pilot.api':
+    from pilot.sources.base import BASE, FED, RPC, download, link
+    from pilot.sources.federal_reserve import fed
+    from pilot.sources.gdelt import gdelt
+else:
+    from sources.base import BASE, FED, RPC, download, link
+    from sources.federal_reserve import fed
+    from sources.gdelt import gdelt
 
 @lru_cache(maxsize=4)
 def collect(feed, window):
@@ -118,6 +53,8 @@ def sample(feed: str, response: Response):
     try:
         return collect(feed, int(time.time() // 900))
     except Exception as exc:
+        import logging
+        logging.error("source=%s status=failed reason=%s", feed, type(exc).__name__)
         raise HTTPException(502, f'{feed} collection failed: {type(exc).__name__}') from exc
 
 
