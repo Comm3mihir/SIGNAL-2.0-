@@ -1,20 +1,13 @@
-from .base import ElementTree, digest, link, parsedate_to_datetime, urlsplit
+from .base import digest
+from .rss import parse
 
 
 def fed(data):
-    for item in ElementTree.fromstring(data).findall("./channel/item"):
-        url = link(item.findtext("link", ""))
-        title = item.findtext("title", "").strip()
-        if not url or urlsplit(url).hostname != "www.federalreserve.gov" or not title:
-            continue
-        date = item.findtext("pubDate")
+    for item in parse(data, {"www.federalreserve.gov"}):
         yield dict(
-            id=digest(url, title),
-            doc=digest("fed", url),
-            url=url,
-            headline=title,
+            **item,
+            doc=digest("fed", item["url"]),
             category="Economy",
             location="United States",
-            published=parsedate_to_datetime(date).isoformat() if date else None,
             actors=["Federal Reserve"],
         )

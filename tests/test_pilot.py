@@ -49,3 +49,16 @@ def test_reject_corrupt_input_and_retry(monkeypatch):
 
 def test_tracking_parameters_do_not_split_documents():
     assert pilot.link("https://EXAMPLE.org/a?id=5&utm_source=wire#section") == "https://example.org/a?id=5"
+
+
+def test_offline_formats_and_connector_hold():
+    from pilot.sources import fred, world_bank, sanctions, conflict, registry
+    import json
+    data={'observations':[{'date':'2020','value':'.'},{'date':'2021','value':'4'}],'count':3,'offset':0}
+    rows,page=fred.parse(json.dumps(data),'fixture','index')
+    assert len(rows)==1 and page==2
+    rows,page=world_bank.parse(json.dumps([{'page':1,'pages':1},[{'indicator':{'id':'test','value':'fixture'},'countryiso3code':'XXX','date':'2000','value':0}]]))
+    assert page is None and rows[0]['value']==0
+    assert list(sanctions.parse(b'<sdnList><sdnEntry><uid>1</uid></sdnEntry></sdnList>'))[0]['name'] is None
+    assert list(conflict.parse('{"Result":[{"id":1}]}','ucdp'))[0]['start'] is None
+    assert {s['id'] for s in registry.catalog() if s['status']=='scheduled'}=={'gdelt','fed'}
