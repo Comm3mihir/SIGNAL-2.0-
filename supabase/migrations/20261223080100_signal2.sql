@@ -1,6 +1,5 @@
 create schema signal2;
 revoke all on schema signal2 from public, anon, authenticated;
-create table signal2.settings (singleton boolean primary key check(singleton), token_hash bytea not null);
 create table signal2.runs (
  id bigint generated always as identity primary key,
  source text not null check(source in ('gdelt','fed')), cursor_id text not null,
@@ -20,17 +19,14 @@ create table signal2.events (
 );
 create index events_recent on signal2.events(run_id desc,id);
 create index documents_source on signal2.documents(source,first_run);
-alter table signal2.settings enable row level security;
 alter table signal2.runs enable row level security;
 alter table signal2.documents enable row level security;
 alter table signal2.events enable row level security;
 
-create function public.s2_batch(credential text, feed text, checkpoint text, records jsonb, failure text)
-returns int language plpgsql security definer set search_path='' as $$
+create function signal2.s2_batch(feed text, checkpoint text, records jsonb, failure text)
+returns int language plpgsql security invoker set search_path='' as $$
 declare rid bigint; item jsonb; n int; total int:=0;
 begin
- if not exists(select from signal2.settings where token_hash=sha256(convert_to(credential,'UTF8'))) then
- raise insufficient_privilege; end if;
  if jsonb_array_length(records)>60 or (failure is not null and records <> '[]') then raise exception 'invalid batch'; end if;
  insert into signal2.runs(source,cursor_id,error) values(feed,checkpoint,failure)
  on conflict do nothing returning id into rid;
@@ -58,5 +54,43 @@ select jsonb_build_object(
  from signal2.events e join signal2.documents d on d.id=e.document_id join signal2.runs r on r.id=e.run_id
  order by e.run_id desc,e.id limit 240) t))
 $$;
-revoke all on function public.s2_batch(text,text,text,jsonb,text),public.s2_overview() from public,authenticated;
-grant execute on function public.s2_batch(text,text,text,jsonb,text),public.s2_overview() to anon;
+revoke all on function public.s2_overview() from public,authenticated;
+grant execute on function public.s2_overview() to anon;
+revoke all on function signal2.s2_batch(text,text,jsonb,text) from public,anon,authenticated;
+create extension if not exists pg_cron;
+create extension if not exists pg_net;
+create table signal2.pending(request_id bigint primary key, feed text unique, sent timestamptz default now());
+alter table signal2.pending enable row level security;
+create function signal2.poll() returns void language plpgsql set search_path='' as $$
+declare src text;
+begin
+ if pg_database_size(current_database())>425000000 then raise exception 'Storage limit'; end if;
+ foreach src in array array['gdelt','fed'] loop
+ if not exists(select from signal2.pending where feed=src) then
+ insert into signal2.pending(request_id,feed)
+ values(net.http_get(url:='https://signal-2-collector.vercel.app/api/sample/'||src,timeout_milliseconds:=45000),src);
+ end if;
+ end loop;
+end $$;
+create function signal2.finish() returns void language plpgsql set search_path='' as $$
+declare rec record; payload jsonb;
+begin
+ for rec in select p.*,r.status_code,r.content from signal2.pending p
+ left join net._http_response r on r.id=p.request_id where r.id is not null or sent<now()-interval '4 minutes'
+ for update of p skip locked loop
+ begin
+ if rec.status_code is distinct from 200 then raise exception 'Request failed'; end if;
+ payload:=rec.content::jsonb;
+ if payload->>'checkpoint' is null or coalesce(jsonb_array_length(payload->'records'),0) not between 1 and 40
+ or exists(select from jsonb_array_elements(payload->'records') x where (x->>'url') !~ '^https?://' or length(x->>'headline')>1500)
+ then raise exception 'Invalid response'; end if;
+ perform signal2.s2_batch(rec.feed,payload->>'checkpoint',payload->'records',null);
+ exception when others then
+ perform signal2.s2_batch(rec.feed,'error-'||rec.request_id,'[]','Check collector and response format. HTTP '||coalesce(rec.status_code::text,'timeout')||' / '||sqlstate);
+ end;
+ delete from signal2.pending where request_id=rec.request_id;
+ end loop;
+end $$;
+revoke all on function signal2.poll(),signal2.finish() from public,anon,authenticated;
+select cron.schedule('signal2_sample','17 */6 * * *','select signal2.poll()');
+select cron.schedule('signal2_save','19,23 */6 * * *','select signal2.finish()');
