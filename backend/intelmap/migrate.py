@@ -3,6 +3,7 @@
 from sqlalchemy import text
 
 from backend.intelmap import models  # Register the new tables.
+from backend.observatory import archive  # Register normalized entities.
 from backend.models.database import Base, init_db, engine
 
 
@@ -33,6 +34,7 @@ def migrate():
             ON intel_jobs ((payload->>'forecast_id'), ready_at DESC)
             WHERE kind = 'verify' AND state = 'complete'
         """))
+        connection.execute(text("CREATE INDEX IF NOT EXISTS research_chunks_fts ON research_chunks USING gin(to_tsvector('simple',content))"))
         # The backend owns the tables. Keep Supabase's public Data API roles out.
         for table in Base.metadata.tables.values():
             name = connection.dialect.identifier_preparer.quote(table.name)

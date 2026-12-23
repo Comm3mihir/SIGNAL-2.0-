@@ -15,14 +15,28 @@ if DATABASE_URL.startswith(("postgresql://", "postgres://")):
 database_url = make_url(DATABASE_URL)
 dialect = database_url.get_backend_name()
 hosted = os.getenv("SIGNAL_ENV") == "production" or os.getenv("RENDER") == "true"
-if (hosted or dialect == "postgresql") and (dialect != "postgresql" or database_url.database != "signal_v2"):
+from backend.models.isolation import analysis_connection
+isolated = analysis_connection(database_url)
+if hosted and not isolated:
+    raise RuntimeError("Hosted analysis requires the verified SIGNAL 2 project and scoped role.")
+if not isolated and (hosted or dialect == "postgresql") and (dialect != "postgresql" or database_url.database != "signal_v2"):
     raise RuntimeError("SIGNAL 2.0 requires a dedicated PostgreSQL database named signal_v2.")
 
 engine = create_engine(
     DATABASE_URL, 
-    connect_args={"check_same_thread": False} if dialect == "sqlite" else {"connect_timeout": 5, "prepare_threshold": None, "options": "-csearch_path=public,extensions"},
+    connect_args={"check_same_thread": False} if dialect == "sqlite" else {"connect_timeout": 5, "prepare_threshold": None, "options": "-csearch_path=signal2_analysis,extensions" if isolated else "-csearch_path=public,extensions"},
     pool_pre_ping=True,
 )
+
+if isolated:
+    from sqlalchemy import event
+    @event.listens_for(engine, "connect")
+    def verify_destination(connection, _):
+        with connection.cursor() as cursor:
+            cursor.execute("select current_schema(), current_user, project from signal2_analysis.identity_guard")
+            if cursor.fetchall() != [("signal2_analysis", database_url.username, "qfuqpusymlgjicpsmjcz")]:
+                raise RuntimeError("SIGNAL 2 deployment identity mismatch")
+        connection.rollback()
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
