@@ -15,6 +15,7 @@ export default function WorkspaceGate({children}:{children:React.ReactNode}){
  .then(async r=>{if(!r.ok)throw Error();return r.json()})
  .then(r=>{if(r.version!==1||!Array.isArray(r.features))throw Error();set(r.features)})
  .catch(()=>fail(true))},[]);
+ if(process.env.NEXT_PUBLIC_PILOT==="1")return path==="/"?children:<Link href="/">Return to pilot overview</Link>;
  const key=path.startsWith("/intelligence/country/")?"countries":routes.find(r=>r[0]===path)?.[2];
  return <>
  <nav className="flex gap-5 items-center border-b border-line py-4 overflow-auto whitespace-nowrap text-sm">

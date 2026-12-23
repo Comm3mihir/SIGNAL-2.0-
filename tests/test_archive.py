@@ -71,3 +71,9 @@ def test_watch_and_exclusion():
         merge(db,batch)
         assert db.query(Alert).one().owner=='one'
         assert db.query(Observation).count()==2
+
+def test_missing_provider_and_feature_flags(monkeypatch):
+    from backend.observatory import gate
+    monkeypatch.setenv("SIGNAL_FEATURES","assistant,intelmap,overview")
+    monkeypatch.setattr(gate,"providers",lambda task:[])
+    assert gate.features()==['overview']

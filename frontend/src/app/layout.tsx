@@ -21,7 +21,7 @@ export default function RootLayout({
       </head>
       <body className="bg-ink text-paper min-h-screen flex flex-col antialiased">
         <main className="flex-1 max-w-[1320px] w-full mx-auto px-4 sm:px-8 py-7 relative z-10">
-          {process.env.NEXT_PUBLIC_PILOT === "1" ? children : <WorkspaceGate>{children}</WorkspaceGate>}
+          <WorkspaceGate>{children}</WorkspaceGate>
         </main>
         <footer className="border-t border-line bg-panel py-6 text-center font-mono text-[10.5px] text-paper-faint tracking-wider">
           <p>© 2026 SIGNAL STRATEGIC INTELLIGENCE ENGINE — ALL RIGHTS RESERVED</p>

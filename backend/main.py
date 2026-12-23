@@ -88,6 +88,8 @@ app = FastAPI(
     lifespan=lifespan
 )
 
+from backend.observatory.gate import FeatureGate
+app.add_middleware(FeatureGate)
 app.add_middleware(RequestSizeLimit)
 
 # Enable CORS for Next.js frontend

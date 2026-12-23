@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, Query, HTTPException
 from sqlalchemy import func
 from backend.models.database import get_db
 from backend.observatory.archive import Event, Registry, Source, merge
-from backend.intelmap.gateway import providers
+from backend.observatory.gate import features
 from backend.research.countries import COUNTRIES
 from backend.research.world_intelligence import read_record
 from backend.research.market_ticker import ticker_view
@@ -30,23 +30,7 @@ def synchronize(db):
 @router.get("/capabilities")
 def capabilities(db=Depends(get_db)):
     db.query(Event.id).limit(1).all()
-    approved = set(os.environ.get("SIGNAL_FEATURES", "").split(","))
-    return {
-        "version": 1,
-        "features": [
-            x
-            for x in (
-                "overview",
-                "research",
-                "intelmap",
-                "assistant",
-                "forecasting",
-                "markets",
-                "countries",
-            )
-            if x in approved and (x not in ("intelmap", "assistant") or providers(x))
-        ],
-    }
+    return {"version":1,"features":features()}
 
 
 @router.get("/archive")

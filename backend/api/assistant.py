@@ -51,8 +51,8 @@ def retrieved_context(db, question, history, country=None, owner=None, intelmap=
         articles = {item["id"]: item for event in snapshot.get("events", []) for item in event["articles"]}
         articles.update({row.id: row.data for row in db.query(Article).filter(Article.data["research_owner"].as_string().is_(None)).order_by(Article.published_at.desc()).limit(400)})
         for signal in db.query(ExternalSignalModel).order_by(ExternalSignalModel.created_at.desc()).limit(150):
-            country = db.get(CountryModel, signal.country_id) if signal.country_id else None
-            article = signal_input(signal, country)
+            signal_country = db.get(CountryModel, signal.country_id) if signal.country_id else None
+            article = signal_input(signal, signal_country)
             articles[article["id"]] = article
 
     def article_score(item):
@@ -67,7 +67,7 @@ def retrieved_context(db, question, history, country=None, owner=None, intelmap=
     if intelmap:
         articles.update({row.id: row.data for row in db.query(Article).filter(Article.id.in_(intelmap.article_ids))})
     best = sorted(articles.values(), key=article_score, reverse=True)
-    selected = [item for item in best if country or (intelmap and item["id"] in intelmap.article_ids) or not query or article_score(item)[0] > 0][:6]
+    selected = [item for item in best if country or (intelmap and item["id"] in intelmap.article_ids) or article_score(item)[0] > 0][:6]
     if not country and not intelmap:
         from backend.observatory.search import retrieve
         hits = retrieve(db, question, owner)
