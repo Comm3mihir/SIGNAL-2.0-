@@ -38,7 +38,7 @@ async def refresh_forever():
             await asyncio.to_thread(refresh_sources)
         except Exception:
             logging.getLogger(__name__).exception("Could not refresh public intelligence")
-        await asyncio.sleep(REFRESH_SECONDS)
+        await asyncio.sleep(21600 if os.getenv("SIGNAL_COLLECTOR_URL") else REFRESH_SECONDS)
 
 
 def process_queued_job():

@@ -102,3 +102,20 @@ def test_missing_provider_and_feature_flags(monkeypatch):
     monkeypatch.setenv("SIGNAL_FEATURES", "assistant,intelmap,overview")
     monkeypatch.setattr(gate, "providers", lambda task: [])
     assert gate.features() == ["overview"]
+
+
+def test_source_failure_does_not_hide_other_sources():
+    from backend.observatory.service import import_snapshot, archive
+
+    engine = create_engine("sqlite://")
+    Base.metadata.create_all(engine)
+    with Session(engine) as db:
+        broken = fixture(1, "https://example.org/a", "Nepal")
+        broken["received"] = "bad date"
+        other = fixture(2, "https://example.org/b", "United States")
+        other.update(source="fed", published="2020-01-01T00:00:00Z")
+        assert import_snapshot(db, {"items": [broken, other]}) == 1
+        data = archive("US", None, None, False, db)
+        assert data["items"][0]["published_at"].startswith("2020")
+        assert any(s.get("error") for s in data["sources"] if s["id"] == "gdelt")
+        assert archive("NP", None, None, False, db)["items"] == []

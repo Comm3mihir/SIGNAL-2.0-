@@ -178,6 +178,9 @@ from backend.observatory.search import index_article
 
 
 def merge(db, batch):
+    if db.bind.dialect.name == "postgresql":
+        from sqlalchemy import text
+        db.execute(text("SELECT pg_advisory_xact_lock(21865732)"))
     count = 0
     for run in batch.get("runs") or []:
         db.merge(Registry(id=run["source"], health=run))

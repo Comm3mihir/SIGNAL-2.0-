@@ -24,7 +24,39 @@ def synchronize(db):
     response = requests.get(origin + "/api/overview", timeout=15, allow_redirects=False)
     if response.status_code != 200:
         raise RuntimeError("Collector unavailable")
-    return merge(db, response.json())
+    return import_snapshot(db, response.json())
+
+
+def import_snapshot(db, batch):
+    import logging
+    from backend.intelmap.models import now
+
+    total = 0
+    if (
+        not isinstance(batch, dict)
+        or not isinstance(batch.get("items") or [], list)
+        or len(batch.get("items") or []) > 240
+    ):
+        raise ValueError("Invalid collector envelope")
+    for name in ("gdelt", "fed"):
+        runs = [r for r in batch.get("runs") or [] if r.get("source") == name]
+        rows = [r for r in batch.get("items") or [] if r.get("source") == name]
+        try:
+            total += merge(db, {"runs": runs, "items": rows})
+        except (KeyError, TypeError, ValueError) as exc:
+            db.rollback()
+            previous = db.get(Registry, name)
+            health = dict(previous.health if previous else {})
+            health.update(
+                source=name,
+                error="Invalid collector record. Inspect source schema.",
+                received=now().isoformat(),
+            )
+            merge(db, {"runs": [health], "items": []})
+            logging.warning(
+                "feed=%s state=invalid exception=%s", name, type(exc).__name__
+            )
+    return total
 
 
 @router.get("/capabilities")
