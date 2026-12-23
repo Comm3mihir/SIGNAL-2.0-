@@ -1,4 +1,6 @@
 # SIGNAL 2.0
+> **Phase 0 review pending.** Start with the [audit](PROJECT_CONTEXT.md), [architecture](ARCHITECTURE.md), [sources](DATA_SOURCES.md), [costs and decisions](DECISIONS.md), [release checklist](ROADMAP.md) and [change history](CHANGELOG.md). The setup below describes inherited functionality. Do not provision infrastructure from these instructions pending review.
+
 
 ### Strategic Intelligence & Geopolitical Risk Analysis Engine
 
