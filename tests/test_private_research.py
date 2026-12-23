@@ -75,8 +75,8 @@ def test_upload_formats_session_isolation_and_forecast_context(monkeypatch, tmp_
     second = upload("indicators.xlsx", book_buffer.getvalue())
     assert "Sheet: Indicators\nMeasure | Value" in second["content"]
     assert "Page 1\nTrade analysis" in upload("analysis.pdf", pdf(True))["content"]
-    assert any("Trade analysis" in r["excerpt"] for r in client.get("/api/research/search?q=analysis", headers=headers).json())
-    assert client.get("/api/research/search?q=analysis", headers=other).json() == []
+    assert any("Trade analysis" in r["excerpt"] for r in client.post("/api/research/search", json={"q":"analysis"}, headers=headers).json())
+    assert client.post("/api/research/search", json={"q":"analysis"}, headers=other).json() == []
     assert "OCR" in upload("scanned.pdf", pdf(False), 422)["detail"]
     assert "Trade excerpt" in upload("archive.txt", b"Trade excerpt")["content"]
     monkeypatch.setattr("backend.api.research.retrieve", lambda url: {

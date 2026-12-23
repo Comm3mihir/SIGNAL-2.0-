@@ -6,7 +6,7 @@ import { AdminCredential, useAdminControls } from "@/components/AdminControls";
 import { apiUrl } from "@/lib/api-url";
 import React, { useState, useEffect } from "react";
 
-export default function SignalsPage() {
+function SignalsPage() {
   const admin = useAdminControls();
   const [publicationDate, setPublicationDate] = useState("");
   const [sourceUrl, setSourceUrl] = useState("");
@@ -293,4 +293,9 @@ export default function SignalsPage() {
       </section>
     </div>
   );
+}
+
+import PrivateSearch from "@/components/PrivateSearch";
+export default function Ingestion(){
+ return process.env.NEXT_PUBLIC_PILOT==="1"?<SignalsPage/>:<><ResearchWorkspace/><PrivateSearch/></>
 }

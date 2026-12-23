@@ -251,5 +251,6 @@ function Dashboard() {
   );
 }
 
+import Archive from "@/components/Archive";
 import Pilot from "@/components/Pilot";
-export default function Home(){return process.env.NEXT_PUBLIC_PILOT==="1"?<Pilot/>:<Dashboard/>}
+export default function Home(){return process.env.NEXT_PUBLIC_PILOT==="1"?<Pilot/>:<Archive/>}

@@ -88,7 +88,7 @@ export default function ResearchWorkspace() {
     </div>
     <form className="grid gap-3 text-sm text-paper-dim" onSubmit={add}>
       {mode === "file" && <label>PDF, Word, Excel or text · Up to 5 MB
-        <input className={field} type="file" name="file" accept=".pdf,.docx,.xlsx,.txt" required />
+        <input className={field} type="file" name="file" accept=".pdf,.docx,.xlsx,.csv,.txt" required />
       </label>}
       {mode === "url" && <label>Public HTTPS URL<input className={field} type="url" name="url" required /></label>}
       {mode === "text" && <>

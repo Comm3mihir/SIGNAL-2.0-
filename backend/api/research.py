@@ -110,9 +110,28 @@ def remove(source_id: str, request: Request, db: Session = Depends(get_db)):
     db.commit()
 
 
-@router.get("/search")
-def search(request: Request, q: str = Query(min_length=3,max_length=300),
-           entity: str = Query("",max_length=80), db: Session = Depends(get_db)):
+@router.post("/search")
+def search(request: Request, q: str = Body(min_length=3,max_length=300),
+           entity: str = Body("",max_length=80), db: Session = Depends(get_db)):
     from backend.observatory.search import retrieve
     throttle(db, "search", 120, request=request, per_client=30)
     return retrieve(db, q, session_owner(request), entity=entity)
+
+from backend.observatory.watch import Watch, Alert, identify
+
+@router.get("/watch")
+def alerts(request: Request, db: Session = Depends(get_db)):
+    owner=session_owner(request,True)
+    return {"terms":[r.term for r in db.query(Watch).filter_by(owner=owner)],
+        "alerts":[a.data for a in db.query(Alert).filter_by(owner=owner).order_by(Alert.issued.desc()).limit(30)]}
+
+@router.put("/watch")
+def configure(request: Request, terms:list[str]=Body(max_length=15), db: Session = Depends(get_db)):
+    owner=session_owner(request,True)
+    throttle(db,"watch",60,request=request,per_client=10)
+    if any(not 2<=len(t.strip())<=80 for t in terms): raise HTTPException(422,"Use 2 to 80 characters per term")
+    db.query(Watch).filter_by(owner=owner).delete()
+    for t in set(t.strip().casefold() for t in terms):
+        db.add(Watch(id=identify(owner+t),owner=owner,term=t))
+    db.commit()
+    return alerts(request,db)

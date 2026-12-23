@@ -7,6 +7,7 @@ from urllib.parse import unquote, urlsplit
 
 from sqlalchemy import Column, String, JSON, ForeignKey, Text, DateTime
 from backend.models.database import Base
+from backend.observatory import watch
 from backend.intelmap.models import Article, now
 from backend.intelmap.jobs import queue_matches
 from pilot.sources.base import link
@@ -273,6 +274,8 @@ def merge(db, batch):
             db.flush()
             index_article(db, article)
             queue_matches(db, article)
+            from backend.observatory.watch import match
+            match(db, d)
         count += 1
     db.commit()
     return count

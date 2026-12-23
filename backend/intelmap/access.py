@@ -76,10 +76,10 @@ class RequestSizeLimit:
 
     async def __call__(self, scope, receive, send):
         path = scope.get("path", "")
-        protected = path.startswith(("/api/assistant/", "/api/intelmap/", "/api/intelligence/", "/api/research/"))
-        if scope["type"] != "http" or scope["method"] != "POST" or not protected:
+        protected = path.startswith(("/api/assistant/", "/api/intelmap/", "/api/intelligence/", "/api/research/", "/api/workspace/"))
+        if scope["type"] != "http" or scope["method"] not in {"POST", "PUT"} or not protected:
             return await self.app(scope, receive, send)
-        maximum = 5_000_000 if path == "/api/research/upload" else self.maximum
+        maximum = 5_000_000 if path == "/api/research/upload" else 120000 if path == "/api/workspace/study" else self.maximum
         body = bytearray()
         while True:
             message = await receive()
