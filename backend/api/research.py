@@ -11,6 +11,7 @@ from backend.intelmap.contracts import StrictModel
 from backend.intelmap.models import Article, now, uid
 from backend.models.database import get_db
 from backend.research.documents import extract
+from backend.observatory.uploads import enqueue
 
 router = APIRouter(prefix="/api/research", tags=["Private research"])
 
@@ -44,11 +45,11 @@ class SourceInput(StrictModel):
     url: HttpUrl | None = None
 
 
-def save(db, owner, title, content, kind, original, url=""):
+def save(db, owner, title, content, kind, original, url="", identifier=None, commit=True):
     if research_rows(db, owner).count() >= 20:
         raise HTTPException(409, "Remove a source before adding another. Each session can hold 20 sources.")
     instant = now()
-    identifier = uid()
+    identifier = identifier or uid()
     data = {"id": identifier, "title": title[:180], "publisher": "Private research", "url": url,
             "excerpt": content[:650], "content": content, "published_at": instant.isoformat(),
             "regions": [], "topics": [], "provenance": "research", "date_is_retrieval_time": True,
@@ -60,7 +61,8 @@ def save(db, owner, title, content, kind, original, url=""):
     db.flush()
     from backend.observatory.search import index_article
     index_article(db, row)
-    db.commit()
+    if commit:
+        db.commit()
     return public_source(row)
 
 
@@ -135,3 +137,20 @@ def configure(request: Request, terms:list[str]=Body(max_length=15), db: Session
         db.add(Watch(id=identify(owner+t),owner=owner,term=t))
     db.commit()
     return alerts(request,db)
+
+@router.post('/queue',status_code=202)
+def queue(request:Request,filename:str=Query(min_length=1,max_length=200),
+          body:bytes=Body(media_type="application/octet-stream"),db:Session=Depends(get_db)):
+    owner=session_owner(request,True)
+    throttle(db,'research',50,request=request,per_client=12)
+    return enqueue(db,owner,filename,body)
+
+@router.get('/queue/{job_id}')
+def progress(job_id:str,request:Request,db:Session=Depends(get_db)):
+    from backend.intelmap.models import Job
+    owner=session_owner(request,True)
+    job=db.get(Job,job_id)
+    if not job or job.kind!='extract' or job.payload.get('research_owner')!=owner:
+        raise HTTPException(404,'Job unavailable.')
+    row=research_rows(db,owner).filter_by(id=job_id[:32]).first() if job.state=='complete' else None
+    return {'state':job.state,'error':job.error,'source':public_source(row) if row else None}

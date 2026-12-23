@@ -275,6 +275,7 @@ def merge(db, batch):
             index_article(db, article)
             queue_matches(db, article)
             from backend.observatory.watch import match
+
             match(db, d)
         count += 1
     db.commit()

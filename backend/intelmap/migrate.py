@@ -4,6 +4,7 @@ from sqlalchemy import text
 
 from backend.intelmap import models  # Register the new tables.
 from backend.observatory import archive  # Register normalized entities.
+from backend.observatory import uploads
 from backend.models.database import Base, init_db, engine
 
 

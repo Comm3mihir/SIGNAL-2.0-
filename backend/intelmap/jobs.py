@@ -130,7 +130,11 @@ def process_one(db):
     item = db.get(Job, job_id)
     try:
         next_payload = None
-        if item.kind == "generate":
+        extraction_error = None
+        if item.kind == "extract":
+            from backend.observatory.uploads import process
+            extraction_error = process(db, item)
+        elif item.kind == "generate":
             next_payload = generation_step(db, item.payload)
             if not next_payload and enabled():
                 for forecast in db.query(Forecast).filter_by(map_id=item.payload["map_id"]):
@@ -154,6 +158,8 @@ def process_one(db):
             raise ValueError("Unknown IntelMap job kind")
         state = "queued" if next_payload else "complete"
         changes = {"state": state, "ready_at": now(), "lease": None, "attempts": 0, "error": None}
+        if extraction_error:
+            changes.update(state="failed",error=extraction_error)
         if next_payload:
             changes["payload"] = next_payload
         if db.execute(update(Job).where(Job.id == job_id, Job.lease == lease).values(**changes)).rowcount != 1:
@@ -172,6 +178,9 @@ def process_one(db):
     except Exception:
         db.rollback()
         item = db.get(Job, job_id)
+        if item.kind == "extract" and item.attempts >= 5 and item.lease == lease:
+            from backend.observatory.uploads import Upload
+            db.query(Upload).filter_by(id=item.id).delete()
         db.execute(update(Job).where(Job.id == job_id, Job.lease == lease).values(
             state="failed" if item.attempts >= 5 else "queued",
             ready_at=now() + timedelta(seconds=30 * 2 ** min(item.attempts, 7)),

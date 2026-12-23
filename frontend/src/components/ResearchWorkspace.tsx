@@ -14,7 +14,7 @@ export type ResearchSource = {
 function uploadFile(file: File, progress: (value: number) => void) {
   return new Promise<ResearchSource>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open("POST", apiUrl(`/api/research/upload?filename=${encodeURIComponent(file.name)}`));
+    xhr.open("POST", apiUrl(`/api/research/queue?filename=${encodeURIComponent(file.name)}`));
     xhr.timeout = 45000;
     xhr.setRequestHeader("Content-Type", "application/octet-stream");
     xhr.setRequestHeader("X-Research-Session", researchSession());
@@ -22,7 +22,16 @@ function uploadFile(file: File, progress: (value: number) => void) {
     xhr.onload = () => {
       try {
         const data = JSON.parse(xhr.responseText);
-        if (xhr.status === 201) resolve(data);
+        if (xhr.status === 202) {
+          const check = async (attempt=0) => {
+            const status=await signalApi<{state:string,error:string,source:ResearchSource}>("/api/research/queue/"+data.job);
+            if(status.source) resolve(status.source);
+            else if(status.state==="failed") reject(new Error(status.error));
+            else if(attempt>=60) reject(new Error("Processing continues in the cloud. Reload this tab later."));
+            else setTimeout(()=>check(attempt+1).catch(reject),3000);
+          };
+          check().catch(reject);
+        }
         else reject(new Error(typeof data?.detail === "string" ? data.detail : "Upload failed."));
       } catch { reject(new Error("Upload failed.")); }
     };

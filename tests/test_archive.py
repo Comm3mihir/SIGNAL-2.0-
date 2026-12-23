@@ -50,30 +50,55 @@ def test_replay_and_locations():
             db.query(Source).filter_by(independence="possible syndication").count() == 1
         )
 
+
 def test_destination():
     from sqlalchemy.engine import make_url
     from backend.models.isolation import analysis_connection
-    url=make_url('postgresql://s2_runtime@db.qfuqpusymlgjicpsmjcz.supabase.co/postgres?sslmode=verify-full')
+
+    url = make_url(
+        "postgresql://s2_runtime@db.qfuqpusymlgjicpsmjcz.supabase.co/postgres?sslmode=verify-full"
+    )
     assert analysis_connection(url)
-    for other in [url.set(host='example.org'),url.set(username='postgres'),url.set(query={}),url.update_query_dict({'hostaddr':'127.0.0.1'})]:
+    for other in [
+        url.set(host="example.org"),
+        url.set(username="postgres"),
+        url.set(query={}),
+        url.update_query_dict({"hostaddr": "127.0.0.1"}),
+    ]:
         assert not analysis_connection(other)
 
+
 def test_watch_and_exclusion():
-    from backend.observatory.watch import Watch,Alert
-    engine=create_engine("sqlite://")
+    from backend.observatory.watch import Watch, Alert
+
+    engine = create_engine("sqlite://")
     Base.metadata.create_all(engine)
     with Session(engine) as db:
-        db.add(Watch(id='test',owner='one',term='trade'))
+        db.add(Watch(id="test", owner="one", term="trade"))
         db.commit()
-        batch={'items':[fixture(1,'https://example.org/trade-agreement-signing-in-country','Example'),
-                        fixture(2,'https://example.org/celebrity-trade-story-about-gossip','Example')]}
-        merge(db,batch)
-        merge(db,batch)
-        assert db.query(Alert).one().owner=='one'
-        assert db.query(Observation).count()==2
+        batch = {
+            "items": [
+                fixture(
+                    1,
+                    "https://example.org/trade-agreement-signing-in-country",
+                    "Example",
+                ),
+                fixture(
+                    2,
+                    "https://example.org/celebrity-trade-story-about-gossip",
+                    "Example",
+                ),
+            ]
+        }
+        merge(db, batch)
+        merge(db, batch)
+        assert db.query(Alert).one().owner == "one"
+        assert db.query(Observation).count() == 2
+
 
 def test_missing_provider_and_feature_flags(monkeypatch):
     from backend.observatory import gate
-    monkeypatch.setenv("SIGNAL_FEATURES","assistant,intelmap,overview")
-    monkeypatch.setattr(gate,"providers",lambda task:[])
-    assert gate.features()==['overview']
+
+    monkeypatch.setenv("SIGNAL_FEATURES", "assistant,intelmap,overview")
+    monkeypatch.setattr(gate, "providers", lambda task: [])
+    assert gate.features() == ["overview"]

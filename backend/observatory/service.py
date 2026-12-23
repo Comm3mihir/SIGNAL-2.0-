@@ -30,7 +30,7 @@ def synchronize(db):
 @router.get("/capabilities")
 def capabilities(db=Depends(get_db)):
     db.query(Event.id).limit(1).all()
-    return {"version":1,"features":features()}
+    return {"version": 1, "features": features()}
 
 
 @router.get("/archive")
@@ -85,11 +85,13 @@ def archive(
 def markets(db=Depends(get_db)):
     return ticker_view(read_record(db, "snapshot", {}))
 
-from backend.observatory.statistics import Study,analyze
+
+from backend.observatory.statistics import Study, analyze
 from backend.intelmap.access import throttle
 from fastapi import Request
 
-@router.post('/study')
-def study(body:Study, request:Request, db=Depends(get_db)):
-    throttle(db,'study',120,request=request,per_client=20)
+
+@router.post("/study")
+def study(body: Study, request: Request, db=Depends(get_db)):
+    throttle(db, "study", 120, request=request, per_client=20)
     return analyze(body)

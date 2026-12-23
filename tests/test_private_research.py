@@ -168,3 +168,25 @@ def test_heatmap_weights_and_unknown_countries():
     ]}]})["countries"]
     assert result["JP"]["score"] > result["FR"]["score"] > 0 > result["CA"]["score"]
     assert "AU" not in result
+
+
+def test_durable_private_upload(tmp_path):
+    from backend.observatory.uploads import enqueue, Upload
+    from backend.observatory.search import retrieve
+    engine=create_engine(f"sqlite:///{tmp_path / 'async.sqlite3'}")
+    Base.metadata.create_all(engine)
+    factory=sessionmaker(bind=engine)
+    with factory() as db:
+        raw=pdf(True)
+        token=enqueue(db,'session','file.pdf',raw)
+        assert token==enqueue(db,'session','file.pdf',raw)
+    with factory() as db:
+        assert process_one(db)
+        assert db.get(Job,token['job']).state=='complete'
+        assert not db.query(Upload).count()
+        assert retrieve(db,'Trade analysis','session')
+        assert not retrieve(db,'Trade analysis','another')
+        bad=enqueue(db,'session','scan.pdf',pdf(False))
+        assert process_one(db)
+        assert db.get(Job,bad['job']).state=='failed'
+        assert not db.query(Upload).count()
