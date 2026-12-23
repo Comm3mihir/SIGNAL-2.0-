@@ -14,13 +14,20 @@ import requests
 from defusedxml import ElementTree
 
 
-
 BASE = "https://data.gdeltproject.org/gdeltv2/"
 FED = "https://www.federalreserve.gov/feeds/press_all.xml"
 RPC = "https://qfuqpusymlgjicpsmjcz.supabase.co/rest/v1/rpc/s2_overview"
-CODES = {"04": "Consultation", "06": "Cooperation", "13": "Threat",
-         "14": "Protest", "15": "Force posture", "16": "Relations",
-         "17": "Coercion", "18": "Assault", "19": "Fighting"}
+CODES = {
+    "04": "Consultation",
+    "06": "Cooperation",
+    "13": "Threat",
+    "14": "Protest",
+    "15": "Force posture",
+    "16": "Relations",
+    "17": "Coercion",
+    "18": "Assault",
+    "19": "Fighting",
+}
 
 
 def digest(*parts):
@@ -30,7 +37,9 @@ def digest(*parts):
 def download(url):
     for attempt in range(3):
         try:
-            with requests.get(url, timeout=(3, 6), stream=True, allow_redirects=False) as r:
+            with requests.get(
+                url, timeout=(3, 6), stream=True, allow_redirects=False
+            ) as r:
                 r.raise_for_status()
                 if r.status_code != 200:
                     raise ValueError("Unexpected redirect")
@@ -43,16 +52,20 @@ def download(url):
         except (requests.Timeout, requests.ConnectionError):
             if attempt == 2:
                 raise
-            time.sleep(2 ** attempt)
+            time.sleep(2**attempt)
 
 
 def link(url):
     u = urlsplit(url.strip())
-    if u.scheme not in ('http', 'https') or not u.hostname or u.username or u.password:
+    if u.scheme not in ("http", "https") or not u.hostname or u.username or u.password:
         return None
     from urllib.parse import parse_qsl, urlencode
-    query = urlencode([(k,v) for k,v in parse_qsl(u.query,keep_blank_values=True)
-                       if not k.lower().startswith(('utm_', 'fbclid', 'gclid'))])
-    return urlunsplit((u.scheme, u.netloc.lower(), u.path, query, ''))
 
-
+    query = urlencode(
+        [
+            (k, v)
+            for k, v in parse_qsl(u.query, keep_blank_values=True)
+            if not k.lower().startswith(("utm_", "fbclid", "gclid"))
+        ]
+    )
+    return urlunsplit((u.scheme, u.netloc.lower(), u.path, query, ""))
