@@ -1,5 +1,10 @@
 # Release gates
 
+## Phase 1 in progress
+
+Deployed isolated collector and dashboard. Baseline 19 tests passed, expanded suite 22 passed with 19 warnings. Both Next builds passed. Confirmed mobile width, filtering, pagination, source links in data, schema denial and cursor replay. Remaining gates include four scheduled cycles, full payload replay, disaster recovery, operational failure drills, rights review before expansion and usage review. No Phase 2 release.
+
+
 Phase 0 ends with review of the audit, isolation choice, coverage and budget. It has no runtime changes. Keep existing deployments untouched. Each subsequent phase requires a working isolated deployment, recorded test results, rollback evidence and approval before advancing.
 
 ## Phase 1 checklist in order

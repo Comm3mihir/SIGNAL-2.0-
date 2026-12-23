@@ -1,5 +1,10 @@
 # Proposed architecture
 
+## Deployed pilot amendment
+
+Supabase Cron and pg_net pull bounded public samples from Vercel FastAPI into private signal2 tables. Next proxies a bounded public read. The legacy ORM remains unchanged and is never pointed at Supabase. No third party has a database writer secret. The original design below remains a proposal for later stages.
+
+
 ## Runtime boundaries
 
 Use the existing Next.js, React and TypeScript application on a new Vercel project. Render a dark, compact overview with source coverage, last successful collection, changes since the previous completed run and drill-down evidence. Preserve SIGNAL colours. Show unavailable, stale and disputed states explicitly. Lazy-load maps and graphs, honour reduced motion and derive counts from the same filtered query as the detail list.

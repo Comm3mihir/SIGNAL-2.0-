@@ -1,5 +1,10 @@
 # Source register
 
+## Phase 1 pilot activation
+
+GDELT exports and Federal Reserve RSS only. Each poll fetches one current window with a cap of 40 distinct records per adapter. Select CAMEO roots 04, 06 and 13–19 with locations. Filter order and feed order bias coverage. GDELT labels are derived from codes and actors, not publisher headlines. Source date, index time and receipt are separate, and upstream clocks may differ. Never use this sample for incident rates. No article bodies stored.
+
+
 Checks from the cloud workspace on 2026-12-23 UTC. One-time unauthenticated reads establish reachability only. No credentials, subscriptions, ingestion or persistent feed configuration. Feed item counts describe responses, never independent events.
 
 ## GDELT Cloud versus GDELT Project

@@ -1,5 +1,9 @@
 # SIGNAL 2.0
-> **Phase 0 review pending.** Start with the [audit](PROJECT_CONTEXT.md), [architecture](ARCHITECTURE.md), [sources](DATA_SOURCES.md), [costs and decisions](DECISIONS.md), [release checklist](ROADMAP.md) and [change history](CHANGELOG.md). The setup below describes inherited functionality. Do not provision infrastructure from these instructions pending review.
+
+[Open the Phase 1 pilot](https://signal-2-observatory.vercel.app) · [Collector health](https://signal-2-collector.vercel.app/) · [Operations](docs/PILOT.md)
+
+The deployed overview uses independent samples. Setup below applies to the inherited full application only.
+
 
 
 ### Strategic Intelligence & Geopolitical Risk Analysis Engine

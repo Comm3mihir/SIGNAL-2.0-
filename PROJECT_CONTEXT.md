@@ -1,5 +1,10 @@
 # SIGNAL 2 | Phase 0 audit
 
+## Phase 1 handoff · 23 December 2026
+
+The user approved proceeding after creating SIGNAL-2.0- in Ireland. The only permitted production database target is qfuqpusymlgjicpsmjcz. Initial manual collection stored 60 records across 46 documents. Anonymous schema access was denied. Both existing checkpoints returned zero new rows on replay with empty payloads. See docs/PILOT.md for deployment and outstanding gates. Earlier Phase 0 findings below are historical.
+
+
 23 December 2026 UTC · Architecture review pending · No deployment
 
 **Recommendation** — Preserve the existing application and build an isolated, scheduled evidence pipeline first. Start with a narrow, labelled selection of GDELT records and Federal Reserve releases. A successful collection means a source published or indexed a report. It does not verify the reported event.

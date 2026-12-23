@@ -1,5 +1,10 @@
 # IntelMap specification
 
+## Phase 1 compatibility
+
+The overview reuses country-map projections, without invoking IntelMap inference. Legacy workflows stay available in full-stack mode. Pilot mode redirects unfinished routes. See PILOT.md for configuration and verification.
+
+
 IntelMap is the predictive workspace in SIGNAL. The enterprise graph remains at `/dependency-map`.
 The overview opens IntelMap with an article already selected. Generate also supports a cluster or up
 to eight archive articles. It deduplicates generation by canonical sorted article IDs and pipeline version.

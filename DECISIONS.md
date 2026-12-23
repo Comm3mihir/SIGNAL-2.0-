@@ -1,5 +1,10 @@
 # Decisions awaiting review
 
+## Phase 1 amendment
+
+Use Vercel Hobby for two independent noncommercial pilot projects and the new free Supabase project. GitHub denied Actions secrets access. Automatic review rejected storing an ingestion credential on Vercel. Supabase now schedules pulls, retaining all write access. Vercel holds only the new project's publishable read key. Render is unchanged. Vercel usage shares Hobby team quotas. Do not enable paid upgrades.
+
+
 1. Keep the existing stack and interfaces. Use a scheduled Python batch and a read-oriented API. This gives up continuous coverage for a measurable pilot without an always-on worker.
 2. Require a separate database project. Prefer Supabase with a stronger deployment identity check. Keep dedicated Neon as fallback. Never enable Cron in SIGNAL 1.
 3. Limit collection to sampled GDELT exports and Board announcements. Label both by provenance. Defer AI, automatic verification and wider distribution until evidence and licensing gates pass.
